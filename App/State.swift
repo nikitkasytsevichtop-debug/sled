@@ -27,7 +27,7 @@ import SwiftUI
     var running: UUID?
     var progress = ""
     var suspended = false
-    var activity: Activity<RecorderAttributes>?
+    private var activityID: String?
     var player = Player()
     var share: URL?
     var startTime = Date()
@@ -67,7 +67,7 @@ import SwiftUI
                     try await db.save(m)
                 }
                 guard let latest = try? await db.reindexCurrent(id) else { continue }
-                m=latest
+                m = latest
                 if m.pending && !queue.contains(m.id) && running != m.id { queue.append(m.id) }
             }
             await reload()
@@ -146,14 +146,23 @@ import SwiftUI
             start: Date().addingTimeInterval(-capture.seconds),
             paused: capture.recording ? nil : Int(capture.seconds))
         let content = ActivityContent(state: state, staleDate: nil)
-        if let activity {
-            await activity.update(content)
+        if let activityID {
+            await Self.updateLive(activityID, state: state)
         } else if capture.recording {
             do {
                 guard ActivityAuthorizationInfo().areActivitiesEnabled else { throw Issue("Недоступно") }
-                activity = try Activity.request(
-                    attributes: RecorderAttributes(), content: content, pushType: nil)
+                activityID = try Activity.request(
+                    attributes: RecorderAttributes(), content: content, pushType: nil
+                ).id
             } catch { capture.warning = "Live Activity недоступна. Управляйте записью здесь." }
+        }
+    }
+    nonisolated static func updateLive(_ id: String, state: RecorderAttributes.ContentState?) async {
+        guard let item = Activity<RecorderAttributes>.activities.first(where: { $0.id == id }) else { return }
+        if let state {
+            await item.update(ActivityContent(state: state, staleDate: nil))
+        } else {
+            await item.end(nil, dismissalPolicy: .immediate)
         }
     }
     func togglePause() async {
@@ -179,8 +188,9 @@ import SwiftUI
             self.error = error.localizedDescription
             recorder = false
         }
-        await activity?.end(nil, dismissalPolicy: .immediate)
-        activity = nil
+        let last = activityID
+        activityID = nil
+        if let last { await Self.updateLive(last, state: nil) }
         pump()
     }
     func interrupt(_ reason: String) async {
