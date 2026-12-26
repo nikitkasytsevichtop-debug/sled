@@ -145,7 +145,7 @@ extension String {
     public var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
     public var normalized: String { lowercased().replacingOccurrences(of: "ё", with: "е").trimmed }
 }
-public struct TextRequest: Sendable, Encodable {
+public struct TextRequest: Sendable {
     public let lines: [Line], model: String
     public init(_ lines: [Line], model: String) {
         self.lines = lines

@@ -28,6 +28,11 @@ struct Details: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         Text(m.title).font(.lora()).padding(.top, 16)
+                        #if DEBUG && targetEnvironment(simulator)
+                            if m.source == "Тест интерфейса" {
+                                Text(m.status).font(.caption).foregroundStyle(Color.clay)
+                            }
+                        #endif
                         Text(
                             m.date.formatted(date: .abbreviated, time: .shortened) + " · " + clock(m.duration)
                         ).font(.footnote).foregroundStyle(Color.muted)
@@ -208,7 +213,7 @@ struct Details: View {
             titleVisibility: .visible
         ) {
             Button("Распознать по-русски", role: .destructive) {
-                Task { await lib.schedule(m.id, local: true, russian: true) }
+                Task { await lib.schedule(m.id, russian: true) }
             }
         }
         .modifier(Exporter(visible: $exports, memo: m))
@@ -247,8 +252,12 @@ struct Details: View {
             if lib.suspended { Button("Продолжить") { lib.resumeWork() }.frame(minHeight: 44) }
         } else {
             Text(m.status).foregroundStyle(Color.muted)
-            Button(m.spoken ? "Повторить анализ на iPhone" : "Обработать на iPhone") {
-                Task { await lib.schedule(m.id, local: true) }
+            Button(
+                m.spoken
+                    ? "Повторить анализ на iPhone"
+                    : m.mode == .hybrid ? "Расшифровать на iPhone" : "Обработать на iPhone"
+            ) {
+                Task { await lib.schedule(m.id, local: m.spoken) }
             }.frame(minHeight: 44).foregroundStyle(Color.clay)
             if m.spoken { Button("Новая расшифровка на русском") { retry = true }.frame(minHeight: 44) }
             if !m.lines.isEmpty && m.spoken {

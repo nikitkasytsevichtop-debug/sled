@@ -102,3 +102,31 @@ private struct TestClient: TextProvider {
     await #expect(throws: Domain.Issue.self) { try await vault.commitHybrid(report, review: next) }
     #expect(try await vault.load(saved.id).result?.model == "x")
 }
+@Test func untrustedBackupIDs() throws {
+    let request = TextRequest([Line("/private/path", 0, 1, "текст")], model: "example")
+    #expect(throws: Domain.Issue.self) { try Wire.body(request) }
+}
+#if canImport(Security)
+    @Test func authorizationRequest() throws {
+        let attempt = try Attempt()
+        let redirect = URL(string: "http://127.0.0.1:51312/auth/callback")!
+        func fields(_ client: String?) throws -> [String: String] {
+            let url = try attempt.url(
+                host: "urn:uuid:" + UUID().uuidString, client: client, redirect: redirect, hint: "example")
+            #expect(url.host == "auth.openai.com")
+            #expect(!url.absoluteString.contains(attempt.verifier))
+            let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+            return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+        }
+        let first = try fields(nil)
+        #expect(first["client_id"] == OAuth.initial)
+        #expect(first["redirect_uri"] == redirect.absoluteString)
+        #expect(first["code_challenge_method"] == "S256")
+        #expect(first["agent_name_hint"] == "След")
+        #expect(first["id_token_hint"] == nil)
+        let second = try fields("issued")
+        #expect(second["client_id"] == "issued")
+        #expect(second["agent_name_hint"] == nil)
+        #expect(second["id_token_hint"] == "example")
+    }
+#endif

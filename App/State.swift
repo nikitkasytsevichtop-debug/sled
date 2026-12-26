@@ -43,9 +43,21 @@ import SwiftUI
         booted = true
         do {
             locked = UserDefaults.standard.bool(forKey: "lock")
-            let root = URL.applicationSupportDirectory.appendingPathComponent("Library")
+            let root: URL
+            #if DEBUG && targetEnvironment(simulator)
+                let demo = ProcessInfo.processInfo.arguments.contains("--sled-ui-example")
+                root =
+                    demo
+                    ? URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                    : URL.applicationSupportDirectory.appendingPathComponent("Library")
+            #else
+                root = URL.applicationSupportDirectory.appendingPathComponent("Library")
+            #endif
             try protectedFolder(root)
             vault = try Vault(root)
+            #if DEBUG && targetEnvironment(simulator)
+                if demo { try await SimulatorExample.install(in: vault) }
+            #endif
             models = try Models()
             for old in Activity<RecorderAttributes>.activities {
                 await old.end(nil, dismissalPolicy: .immediate)

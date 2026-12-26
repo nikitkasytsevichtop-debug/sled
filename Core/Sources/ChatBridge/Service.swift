@@ -89,7 +89,6 @@
         public init() {
             do {
                 store = try SecureAccounts.read()
-                try SecureAccounts.write(store)
             } catch { status = "Разблокируйте устройство для доступа к Связке ключей." }
         }
         private var current: Registration? { store.active.flatMap { store.registrations[$0] } }
@@ -278,6 +277,8 @@
                 transfer = nil
             }
             let task = Task {
+                try Task.checkCancellation()
+                try await validate()
                 let payload = try Wire.body(request)
                 let access = try await token()
                 try Task.checkCancellation()

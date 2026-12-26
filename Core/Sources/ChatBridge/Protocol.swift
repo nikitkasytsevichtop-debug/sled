@@ -112,6 +112,14 @@ enum Wire {
         guard !request.lines.isEmpty, !request.model.trimmed.isEmpty else {
             throw Issue("Выберите модель и реплики")
         }
+        // Imported backups are untrusted. Never pass arbitrary strings as source IDs.
+        guard
+            request.lines.allSatisfy({ line in
+                let digits = line.id.dropFirst()
+                return line.id.hasPrefix("s") && (1...12).contains(digits.count)
+                    && digits.allSatisfy { $0.isASCII && $0.isNumber }
+            })
+        else { throw Issue("Неизвестный формат номеров реплик. Повторите расшифровку на iPhone.") }
         let encoder = JSONEncoder()
         let lines = request.lines.map { Utterance(id: $0.id, speaker: $0.alias, text: $0.text) }
         let data = try encoder.encode(lines)

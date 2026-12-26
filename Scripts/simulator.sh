@@ -14,5 +14,7 @@ xcrun simctl bootstatus "$device" -b
 xcrun simctl io "$device" recordVideo --codec=h264 out/Simulator.mp4 &
 pid=$!
 trap 'kill -INT "$pid" || true; wait "$pid" || true' EXIT
-xcodebuild "${common[@]}" -resultBundlePath out/UI.xcresult test-without-building | tee out/simulator.txt
+result=0
+xcodebuild "${common[@]}" -resultBundlePath out/UI.xcresult test-without-building | tee out/simulator.txt || result=$?
 xcrun xcresulttool export attachments --path out/UI.xcresult --output-path out/screens
+exit "$result"

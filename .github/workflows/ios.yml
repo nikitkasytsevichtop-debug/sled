@@ -22,15 +22,6 @@ jobs:
         with:
           persist-credentials: false
       - run: bash Scripts/build.sh
-      - run: bash Scripts/simulator.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Sled-checks
-          path: |
-            out/
-            !out/*.ipa
-          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: Sled-unsigned
@@ -39,4 +30,13 @@ jobs:
             out/Sled.sha256
             out/audit.txt
           if-no-files-found: error
+          retention-days: 7
+      - run: bash Scripts/simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sled-checks
+          path: |
+            out/
+            !out/*.ipa
           retention-days: 7
