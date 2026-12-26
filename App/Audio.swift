@@ -114,7 +114,8 @@ enum AudioFiles {
 private final class DiskWriter: @unchecked Sendable {
     let ring: SampleRing
     private let queue = DispatchQueue(label: "sled.audio", qos: .userInitiated)
-    private let timer = DispatchSource.makeTimerSource()
+    private var timer: DispatchSourceTimer?
+    private let origin: Double
     private let dir: URL, rate: Double, buffer: AVAudioPCMBuffer
     private var file: AVAudioFile?
     private var frames = 0
@@ -137,16 +138,20 @@ private final class DiskWriter: @unchecked Sendable {
         buffer = b
         memo = m
         base = m.duration
+        origin = m.duration
         self.publish = publish
     }
     func start() {
-        timer.setEventHandler { [weak self] in self?.queue.async { [weak self] in self?.drain() } }
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        self.timer = timer
+        timer.setEventHandler { [weak self] in self?.drain() }
         timer.schedule(deadline: .now(), repeating: .milliseconds(45))
         timer.resume()
     }
     func mark() {
+        let timestamp = origin + Double(ring.accepted) / rate
         queue.async {
-            self.memo.marks.append(self.base + Double(self.frames) / self.rate)
+            self.memo.marks.append(timestamp)
             do { try self.journal() } catch { self.fail(error) }
         }
     }
@@ -158,6 +163,7 @@ private final class DiskWriter: @unchecked Sendable {
         let temp = current.url
         current.close()
         file = nil
+        guard frames > 0 else { return }
         let name = String(temp.lastPathComponent.dropFirst(8))
         try fm.moveItem(at: temp, to: dir.appendingPathComponent(name))
         let span = Double(frames) / rate
@@ -224,12 +230,17 @@ private final class DiskWriter: @unchecked Sendable {
             }
         } catch { fail(error) }
     }
-    func finish() async -> Memo {
-        timer.cancel()
+    func finish(reason: String) async -> Memo {
+        timer?.cancel()
+        timer = nil
         return await withCheckedContinuation { continuation in
             queue.async {
                 self.drain()
                 do { try self.close() } catch { self.fail(error) }
+                if !reason.isEmpty {
+                    self.memo.interruptions.append("\(Int(self.memo.duration)) с · " + reason)
+                    do { try self.journal() } catch { self.fail(error) }
+                }
                 continuation.resume(returning: self.memo)
             }
         }
@@ -330,9 +341,8 @@ private final class DiskWriter: @unchecked Sendable {
         engine?.inputNode.removeTap(onBus: 0)
         engine?.stop()
         engine = nil
-        if var m = await writer?.finish() {
+        if let m = await writer?.finish(reason: reason) {
             seconds = m.duration
-            if !reason.isEmpty { m.interruptions.append("\(Int(seconds)) с · " + reason) }
             sessionMemo = m
         }
         writer = nil

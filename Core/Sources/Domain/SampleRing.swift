@@ -16,6 +16,8 @@ public final class SampleRing: @unchecked Sendable {
         storage.deinitialize(count: capacity)
         storage.deallocate()
     }
+    /// Accepted frames at the time of a mark, including samples waiting for I/O.
+    public var accepted: Int { head.load(ordering: .acquiring) }
     public var dropped: Int { lost.load(ordering: .relaxed) }
     public func write(_ src: UnsafePointer<Float>, count: Int) {
         let h = head.load(ordering: .relaxed)

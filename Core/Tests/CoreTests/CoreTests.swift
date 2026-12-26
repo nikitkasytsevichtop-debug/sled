@@ -191,31 +191,43 @@ private struct Fake: TextProvider {
 
 @Test func selectiveStartup() async throws {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    defer {try? FileManager.default.removeItem(at:dir)}
-    let db=try Vault(dir)
-    var finished=Memo()
-    finished.parts=[Part("0.wav",1)]
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let db = try Vault(dir)
+    var finished = Memo()
+    finished.parts = [Part("0.wav", 1)]
     try await db.create(finished)
-    var waiting=Memo()
-    waiting.parts=finished.parts
-    waiting.pending=true
+    var waiting = Memo()
+    waiting.parts = finished.parts
+    waiting.pending = true
     try await db.create(waiting)
-    let capturing=Memo()
+    let capturing = Memo()
     try await db.create(capturing)
-    var orphan=Memo()
-    orphan.parts=finished.parts
-    let folder=db.folder(orphan.id)
-    try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:false)
-    try JSONEncoder().encode(orphan).write(to:folder.appendingPathComponent("memo.json"))
-    let restart=try Vault(dir)
-    let ids=try await restart.prune()
-    #expect(Set(ids)==Set([waiting.id,capturing.id,orphan.id]))
-    _=try await restart.reindexCurrent(orphan.id)
-    waiting.pending=false
+    var orphan = Memo()
+    orphan.parts = finished.parts
+    let folder = db.folder(orphan.id)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    try JSONEncoder().encode(orphan).write(to: folder.appendingPathComponent("memo.json"))
+    let restart = try Vault(dir)
+    let ids = try await restart.prune()
+    #expect(Set(ids) == Set([waiting.id, capturing.id, orphan.id]))
+    _ = try await restart.reindexCurrent(orphan.id)
+    waiting.pending = false
     try await restart.save(waiting)
     try await restart.remove(capturing.id)
-    let empty=try await restart.prune()
+    let empty = try await restart.prune()
     #expect(empty.isEmpty)
-    let page=try await restart.page()
-    #expect(page.count==3)
+    let page = try await restart.page()
+    #expect(page.count == 3)
+}
+
+@Test func markerUsesProducerClock() {
+    let ring = SampleRing(capacity: 4)
+    ring.write([1, 2, 3], count: 3)
+    let mark = ring.accepted
+    ring.write([4, 5], count: 2)
+    #expect(ring.dropped == 2 && ring.accepted == 3)
+    var output = [Float](repeating: 0, count: 4)
+    _ = ring.read(&output, maxCount: 4)
+    ring.write([6, 7], count: 2)
+    #expect(mark == 3 && ring.accepted == 5)
 }

@@ -1,10 +1,19 @@
 name: Sled iPhone
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: macOS runner with Xcode 26.3
+        type: choice
+        default: macos-15
+        options:
+          - macos-15
+          - macos-26
 permissions:
   contents: read
 jobs:
   release:
-    runs-on: macos-26
+    runs-on: ${{ inputs.platform }}
     timeout-minutes: 65
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer

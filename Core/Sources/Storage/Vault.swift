@@ -66,8 +66,8 @@ public actor Vault {
         // On the first migration all existing rows need one journal check.
         try sql.run("CREATE TABLE IF NOT EXISTS recovery(id TEXT PRIMARY KEY)")
         var version: Int32 = 0
-        try sql.run("PRAGMA user_version") {version=sqlite3_column_int($0,0)}
-        if version<3 {try sql.run("INSERT OR IGNORE INTO recovery SELECT id FROM memo")}
+        try sql.run("PRAGMA user_version") { version = sqlite3_column_int($0, 0) }
+        if version < 3 { try sql.run("INSERT OR IGNORE INTO recovery SELECT id FROM memo") }
         let supported =
             (try? sql.run(
                 "CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(search,content='memo',content_rowid='rowid',tokenize='unicode61')"
@@ -85,7 +85,7 @@ public actor Vault {
             if version < 2 { try sql.run("INSERT INTO words(words) VALUES('rebuild')") }
 
         }
-        if version<3 {try sql.run("PRAGMA user_version=3")}
+        if version < 3 { try sql.run("PRAGMA user_version=3") }
         fts = supported
     }
     public nonisolated func folder(_ id: UUID) -> URL {
@@ -101,8 +101,8 @@ public actor Vault {
     }
     public func save(_ m: Memo, expect: UUID? = nil) throws {
         if let expect, try load(m.id).job != expect { throw CancellationError() }
-        let data=try JSONEncoder().encode(m)
-        try sql.run("INSERT OR IGNORE INTO recovery VALUES(?)",[m.id.uuidString])
+        let data = try JSONEncoder().encode(m)
+        try sql.run("INSERT OR IGNORE INTO recovery VALUES(?)", [m.id.uuidString])
         try data.write(to: file(m.id), options: .atomic)
         if !m.pending { try? fm.removeItem(at: partial(m.id)) }
         try index(m)
@@ -117,9 +117,9 @@ public actor Vault {
                 m.searchable,
             ])
         if m.pending {
-            try sql.run("INSERT OR IGNORE INTO recovery VALUES(?)",[m.id.uuidString])
+            try sql.run("INSERT OR IGNORE INTO recovery VALUES(?)", [m.id.uuidString])
         } else {
-            try sql.run("DELETE FROM recovery WHERE id=?",[m.id.uuidString])
+            try sql.run("DELETE FROM recovery WHERE id=?", [m.id.uuidString])
         }
     }
     public func page(_ query: String = "", star: Bool = false, offset: Int = 0) throws -> [Row] {
@@ -145,7 +145,7 @@ public actor Vault {
         let trash = root.appendingPathComponent("deleted-" + id.uuidString)
         try fm.moveItem(at: folder(id), to: trash)
         try sql.run("DELETE FROM memo WHERE id=?", [id.uuidString])
-        try sql.run("DELETE FROM recovery WHERE id=?",[id.uuidString])
+        try sql.run("DELETE FROM recovery WHERE id=?", [id.uuidString])
         try fm.removeItem(at: trash)
     }
     /// Read UUIDs only. Unindexed folders include recordings interrupted before
@@ -155,29 +155,30 @@ public actor Vault {
         where name.hasPrefix("deleted-") || name.hasPrefix("restore-") {
             try fm.removeItem(at: root.appendingPathComponent(name))
         }
-        let disk=Set(try ids())
-        var unseen=disk
-        var obsolete=Set<UUID>()
-        try sql.run("SELECT id FROM memo"){p in
-            if let id=UUID(uuidString:String(cString:sqlite3_column_text(p,0))),unseen.remove(id)==nil{
+        let disk = Set(try ids())
+        var unseen = disk
+        var obsolete = Set<UUID>()
+        try sql.run("SELECT id FROM memo") { p in
+            if let id = UUID(uuidString: String(cString: sqlite3_column_text(p, 0))), unseen.remove(id) == nil
+            {
                 obsolete.insert(id)
             }
         }
-        try sql.run("SELECT id FROM recovery"){p in
-            if let id=UUID(uuidString:String(cString:sqlite3_column_text(p,0))){
-                if disk.contains(id){unseen.insert(id)}else{obsolete.insert(id)}
+        try sql.run("SELECT id FROM recovery") { p in
+            if let id = UUID(uuidString: String(cString: sqlite3_column_text(p, 0))) {
+                if disk.contains(id) { unseen.insert(id) } else { obsolete.insert(id) }
             }
         }
         for id in obsolete {
-            try sql.run("DELETE FROM memo WHERE id=?",[id.uuidString])
-            try sql.run("DELETE FROM recovery WHERE id=?",[id.uuidString])
+            try sql.run("DELETE FROM memo WHERE id=?", [id.uuidString])
+            try sql.run("DELETE FROM recovery WHERE id=?", [id.uuidString])
         }
         return Array(unseen)
     }
 
     /// Keep a stale startup snapshot from overwriting edits made in the UI.
-    public func reindexCurrent(_ id:UUID) throws -> Memo {
-        let m=try load(id)
+    public func reindexCurrent(_ id: UUID) throws -> Memo {
+        let m = try load(id)
         try index(m)
         return m
     }
