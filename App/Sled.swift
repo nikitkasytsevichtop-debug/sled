@@ -169,22 +169,9 @@ struct Feed: View {
                                         Task { await lib.show(r.id) }
                                     }
                                 } label: {
-                                    HStack(spacing: 16) {
-                                        SledIcon(
-                                            selected.contains(r.id)
-                                                ? "done" : r.favorite ? "bookmark" : "voice", 28)
-                                        VStack(alignment: .leading, spacing: 5) {
-                                            Text(r.title).fontWeight(.semibold).lineLimit(2)
-                                            Text(
-                                                r.date.formatted(
-                                                    .dateTime.hour().minute().locale(
-                                                        Locale(identifier: "ru_RU"))) + " · "
-                                                    + clock(r.duration) + " · "
-                                                    + (lib.running == r.id ? lib.progress : r.status)
-                                            ).font(.footnote).foregroundStyle(Color.muted)
-                                        }.multilineTextAlignment(.leading)
-                                        Spacer(minLength: 0)
-                                    }.padding(.vertical, 18)
+                                    FeedLabel(
+                                        row: r, selected: selected.contains(r.id),
+                                        status: lib.running == r.id ? lib.progress : r.status)
                                 }
                                 if !picking {
                                     Menu {
@@ -316,5 +303,25 @@ struct RecordingView: View {
                 }.padding(.horizontal, 24).frame(minHeight: g.size.height)
             }
         }
+    }
+}
+
+private struct FeedLabel: View {
+    let row: Storage.Row
+    let selected: Bool
+    let status: String
+    private var caption: String {
+        let style = Date.FormatStyle().hour().minute().locale(Locale(identifier: "ru_RU"))
+        return [row.date.formatted(style), clock(row.duration), status].joined(separator: " · ")
+    }
+    var body: some View {
+        HStack(spacing: 16) {
+            SledIcon(selected ? "done" : row.favorite ? "bookmark" : "voice", 28)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(row.title).fontWeight(.semibold).lineLimit(2)
+                Text(caption).font(.footnote).foregroundStyle(Color.muted)
+            }.multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }.padding(.vertical, 18)
     }
 }
