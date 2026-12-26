@@ -102,7 +102,7 @@ struct Settings: View {
         }.pickerStyle(.segmented)
         Rule()
         Text("ChatGPT").font(.lora(23))
-        Text(DisabledChatGPT.reason).foregroundStyle(Color.muted)
+        ChatSettings(chat: lib.chat)
         Rule()
         Text("Хранение").font(.lora(23))
         Toggle(

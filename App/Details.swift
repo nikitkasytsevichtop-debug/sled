@@ -162,7 +162,7 @@ struct Details: View {
                             ).font(.footnote).foregroundStyle(Color.muted).padding(.top, 16)
                         } else {
                             Text("Обработка").font(.lora(23))
-                            if !lib.models.has("speech") || !lib.models.has("notes") {
+                            if !lib.models.has("speech") || (m.mode == .local && !lib.models.has("notes")) {
                                 Button("Открыть модели") { settings() }.foregroundStyle(Color.clay).frame(
                                     minHeight: 44)
                             }
@@ -246,13 +246,13 @@ struct Details: View {
                 minHeight: 44)
             if lib.suspended { Button("Продолжить") { lib.resumeWork() }.frame(minHeight: 44) }
         } else {
-            Text(m.mode == .hybrid ? DisabledChatGPT.reason : m.status).foregroundStyle(Color.muted)
+            Text(m.status).foregroundStyle(Color.muted)
             Button(m.spoken ? "Повторить анализ на iPhone" : "Обработать на iPhone") {
                 Task { await lib.schedule(m.id, local: true) }
             }.frame(minHeight: 44).foregroundStyle(Color.clay)
             if m.spoken { Button("Новая расшифровка на русском") { retry = true }.frame(minHeight: 44) }
-            if m.mode == .local {
-                Button("Гибридный анализ") { lib.error = DisabledChatGPT.reason }.frame(minHeight: 44)
+            if !m.lines.isEmpty && m.spoken {
+                ChatAction(m: m, chat: lib.chat, settings: settings)
             }
         }
     }

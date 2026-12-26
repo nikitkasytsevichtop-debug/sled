@@ -268,3 +268,21 @@ extension Vault {
         return m
     }
 }
+
+extension Vault {
+    public func validateReview(_ review: Review) throws {
+        try review.validate(load(review.id))
+    }
+    public func commitHybrid(_ report: Report, review: Review) throws -> Memo {
+        var value = try load(review.id)
+        try review.validate(value)
+        let checked = try report.checked(review.lines)
+        value.result = ResultStamp(checked, review.model, review.revision, mode: .hybrid)
+        value.mode = .hybrid
+        value.status = "Итоги готовы · ChatGPT"
+        value.job = UUID()
+        try Task.checkCancellation()
+        try save(value, expect: review.job)
+        return value
+    }
+}

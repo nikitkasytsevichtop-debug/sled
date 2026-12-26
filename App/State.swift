@@ -1,6 +1,7 @@
 import AVFoundation
 import ActivityKit
 import AppIntents
+import ChatBridge
 import Domain
 import LocalAuthentication
 import Storage
@@ -9,6 +10,7 @@ import SwiftUI
 @MainActor @Observable final class Library {
     static let shared = Library()
     let capture = Capture()
+    @ObservationIgnored lazy var chat = ChatService()
     var vault: Vault!
     var models: Models!
     var rows = [Row]()

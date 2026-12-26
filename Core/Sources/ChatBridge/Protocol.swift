@@ -88,6 +88,7 @@ struct Credentials: Codable, Sendable {
 struct Registration: Codable, Sendable {
     let client: String, subject: String, email: String
     var credential: Credentials?
+    let number: Int
     var preferredModel: String?
 }
 struct Accounts: Codable, Sendable {

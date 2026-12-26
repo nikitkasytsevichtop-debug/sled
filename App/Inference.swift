@@ -205,7 +205,7 @@ enum Inference {
         } else if m.lines.isEmpty {
             m.status = "Речь не найдена"
         } else if m.mode == .hybrid {
-            m.status = "ChatGPT недоступен"
+            m.status = "Текст готов · подтвердите отправку в ChatGPT"
         } else if let model = find("notes") {
             m.status = "Подготовка итогов"
             await notify(m)

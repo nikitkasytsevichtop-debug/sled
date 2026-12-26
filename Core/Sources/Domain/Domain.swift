@@ -156,7 +156,7 @@ public protocol TextProvider: Sendable { func send(_ request: TextRequest) async
 public struct DisabledChatGPT: TextProvider {
     public init() {}
     public static let reason =
-        "ChatGPT недоступен. Для этой сборки нет подтверждённого допуска OpenAI. Текст остаётся на iPhone."
+        "ChatGPT недоступен. Подключите аккаунт с разрешением на использование плана. Текст остаётся на iPhone."
     public func send(_ request: TextRequest) async throws -> Data { throw Issue(Self.reason) }
 }
 public actor Consent {

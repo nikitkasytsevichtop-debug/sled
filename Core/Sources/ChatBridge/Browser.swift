@@ -14,7 +14,9 @@
         private let window: UIWindow
         init(window: UIWindow) { self.window = window }
         func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { window }
-        func signIn(_ attempt: Attempt, host: String, client: String?) async throws -> (URL, URL) {
+        func signIn(_ attempt: Attempt, host: String, client: String?, hint: String?) async throws -> (
+            URL, URL
+        ) {
             let config = NWParameters.tcp
             config.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
             let socket = try NWListener(using: config)
@@ -37,7 +39,8 @@
                                 return
                             }
                             do {
-                                let url = try attempt.url(host: host, client: client, redirect: redirect)
+                                let url = try attempt.url(
+                                    host: host, client: client, redirect: redirect, hint: hint)
                                 let web = ASWebAuthenticationSession(url: url, callbackURLScheme: nil) {
                                     [weak self] _, _ in
                                     Task { @MainActor in self?.cancel() }

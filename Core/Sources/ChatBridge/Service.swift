@@ -81,7 +81,8 @@
         public private(set) var status = ""
         public private(set) var models = [Choice]()
         public private(set) var selected: String?
-        @ObservationIgnored private var browser: Browser?
+        private var browser: Browser?
+        public var waitingForLogin: Bool { browser != nil }
         @ObservationIgnored private var transfer: Task<Data, Error>?
         private var generation = UUID()
         private var store = Accounts()
@@ -94,8 +95,8 @@
         private var current: Registration? { store.active.flatMap { store.registrations[$0] } }
         public var activeID: String? { current?.client }
         public var accounts: [SavedAccount] {
-            store.registrations.values.sorted { $0.client < $1.client }.enumerated().map { index, r in
-                SavedAccount(id: r.client, label: "\(r.email.isEmpty ? "ChatGPT":r.email) · \(index+1)")
+            store.registrations.values.sorted { $0.number < $1.number }.map { r in
+                SavedAccount(id: r.client, label: "\(r.email.isEmpty ? "ChatGPT":r.email) · \(r.number)")
             }
         }
         public var activeName: String? { accounts.first { $0.id == activeID }?.label }
@@ -136,7 +137,10 @@
                 let b = Browser(window: window)
                 browser = b
                 let attempt = try Attempt()
-                let (callback, redirect) = try await b.signIn(attempt, host: store.host, client: existing)
+                let (callback, redirect) = try await b.signIn(
+                    attempt, host: store.host, client: existing,
+                    hint: existing.flatMap { store.registrations[$0]?.credential?.idToken })
+                browser = nil
                 let (code, client) = try OAuth.receive(
                     callback, redirect: redirect, state: attempt.state, existing: existing)
                 status = "Проверяем разрешения"
@@ -155,6 +159,7 @@
                 var updated = store
                 updated.registrations[client] = Registration(
                     client: client, subject: id.sub, email: id.email ?? "", credential: credential,
+                    number: store.registrations[client]?.number ?? store.registrations.count + 1,
                     preferredModel: store.registrations[client]?.preferredModel)
                 updated.active = client
                 try SecureAccounts.write(updated)
@@ -225,9 +230,13 @@
             generation = UUID()
             models = []
             selected = nil
-            store.active = nil
-            store.registrations[account.client]?.credential = nil
-            do { try SecureAccounts.write(store) } catch {
+            var cleared = store
+            cleared.active = nil
+            cleared.registrations[account.client]?.credential = nil
+            do {
+                try SecureAccounts.write(cleared)
+                store = cleared
+            } catch {
                 status = "Не удалось удалить сохранённый сеанс. Разблокируйте iPhone и повторите."
                 return
             }

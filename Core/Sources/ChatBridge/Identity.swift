@@ -115,14 +115,18 @@
             }
             verifier = Data(bytes).urlEncoded
         }
-        func url(host: String, client: String?, redirect: URL) throws -> URL {
+        func url(host: String, client: String?, redirect: URL, hint: String? = nil) throws -> URL {
             var fields = [
                 "client_id": client ?? OAuth.initial, "ext_agent_host_id": host, "response_type": "code",
                 "scope": OAuth.scopes, "resource": OAuth.resource, "state": state, "nonce": nonce,
                 "redirect_uri": redirect.absoluteString, "code_challenge_method": "S256",
                 "code_challenge": Data(SHA256.hash(data: Data(verifier.utf8))).urlEncoded,
             ]
-            if client == nil { fields["agent_name_hint"] = "След" }
+            if client == nil {
+                fields["agent_name_hint"] = "След"
+            } else if let hint {
+                fields["id_token_hint"] = hint
+            }
             guard let url = URL(string: OAuth.issuer + "/api/accounts/authorize?" + OAuth.form(fields)) else {
                 throw OAuth.refused
             }
