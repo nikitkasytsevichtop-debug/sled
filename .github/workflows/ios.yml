@@ -1,0 +1,33 @@
+name: Sled iPhone
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 65
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash Scripts/build.sh
+      - run: bash Scripts/simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sled-checks
+          path: |
+            out/
+            !out/*.ipa
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sled-unsigned
+          path: |
+            out/Sled.ipa
+            out/Sled.sha256
+            out/audit.txt
+          if-no-files-found: error
+          retention-days: 7

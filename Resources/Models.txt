@@ -1,0 +1,15 @@
+Каталог Следа. Файлы моделей не распространяются с приложением.
+Ревизии и URL файлов перечислены в catalog.json.
+
+WhisperKit Core ML — Argmax, MIT, https://huggingface.co/argmaxinc/whisperkit-coreml
+Whisper Large v3 Turbo — OpenAI, MIT, https://huggingface.co/openai/whisper-large-v3-turbo
+SpeakerKit Core ML — Argmax, Pyannote Community-1, CC BY 4.0
+https://huggingface.co/argmaxinc/speakerkit-coreml
+https://creativecommons.org/licenses/by/4.0/
+Выбраны подготовленные Argmax варианты W32A32 и W16A16 без правки весов.
+Qwen3 1.7B GGUF — Qwen Team, Apache License 2.0
+https://huggingface.co/Qwen/Qwen3-1.7B-GGUF
+https://www.apache.org/licenses/LICENSE-2.0
+Lora — SIL Open Font License 1.1, см. Lora.txt.
+Argmax OSS v1.2.0 и сторонние уведомления — Argmax.txt.
+llama.cpp b6500 — llama.txt.

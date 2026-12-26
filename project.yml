@@ -1,0 +1,94 @@
+name: Sled
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: ru
+  createIntermediateGroups: true
+packages:
+  Core:
+    path: Core
+  Engines:
+    path: Engines
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "1"
+    SUPPORTS_MACCATALYST: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  Sled:
+    type: application
+    platform: iOS
+    sources: [App, Shared, Resources]
+    dependencies:
+      - package: Core
+        product: Core
+      - package: Engines
+        product: WhisperKit
+      - package: Engines
+        product: SpeakerKit
+      - package: Engines
+        product: LLM
+      - target: SledLive
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.sled.recorder
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Generated/Sled.plist
+      properties:
+        CFBundleDisplayName: След
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSMicrophoneUsageDescription: Для записи разговора на этом iPhone.
+        NSFaceIDUsageDescription: Для защиты ваших записей.
+        UIBackgroundModes: [audio]
+        UIAppFonts: [Lora.ttf]
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: app.sled.recorder
+            CFBundleURLSchemes: [sled]
+  SledLive:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.sled.recorder.live
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Generated/Live.plist
+      properties:
+        CFBundleDisplayName: След
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  SledUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Sled
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.sled.recorder.uitests
+        TEST_TARGET_NAME: Sled
+schemes:
+  Sled:
+    build:
+      targets:
+        Sled: all
+        SledUITests: [test]
+    test:
+      targets: [SledUITests]
