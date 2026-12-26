@@ -37,17 +37,27 @@ final class Smoke: XCTestCase {
             capture("Архив")
             row.tap()
             XCTAssertTrue(app.staticTexts["Коротко"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["Оставить малый зал."].waitForExistence(timeout: 4))
+            XCTAssertTrue(app.staticTexts["Кто встретит гостей у входа?"].exists)
             capture("Итоги")
             for tab in ["Текст", "Карта", "Задачи"] {
                 app.buttons[tab].tap()
+                if tab == "Текст" {
+                    XCTAssertTrue(
+                        app.staticTexts["А кто встретит гостей у входа?"].waitForExistence(timeout: 4))
+                }
+                if tab == "Карта" {
+                    XCTAssertTrue(app.buttons["Встреча гостей"].waitForExistence(timeout: 4))
+                }
                 capture(tab)
             }
-            let task = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Отправить план"))
-                .firstMatch
+            let task = app.buttons["task-0"]
             XCTAssertTrue(task.waitForExistence(timeout: 4))
+            XCTAssertTrue(task.label.contains("Отправить план"))
             task.tap()
             let checked = app.buttons.matching(NSPredicate(format: "value == %@", "Выполнено")).firstMatch
             XCTAssertTrue(checked.waitForExistence(timeout: 4))
+            capture("Задача выполнена")
         }
     #endif
 

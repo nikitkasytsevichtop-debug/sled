@@ -123,3 +123,10 @@ struct Wave: View {
         }.accessibilityHidden(true)
     }
 }
+
+extension Date {
+    var sledDate: String {
+        formatted(
+            .dateTime.day().month(.abbreviated).year().hour().minute().locale(Locale(identifier: "ru_RU")))
+    }
+}

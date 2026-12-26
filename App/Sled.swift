@@ -176,7 +176,9 @@ struct Feed: View {
                                         VStack(alignment: .leading, spacing: 5) {
                                             Text(r.title).fontWeight(.semibold).lineLimit(2)
                                             Text(
-                                                r.date.formatted(date: .omitted, time: .shortened) + " · "
+                                                r.date.formatted(
+                                                    .dateTime.hour().minute().locale(
+                                                        Locale(identifier: "ru_RU"))) + " · "
                                                     + clock(r.duration) + " · "
                                                     + (lib.running == r.id ? lib.progress : r.status)
                                             ).font(.footnote).foregroundStyle(Color.muted)

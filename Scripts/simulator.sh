@@ -9,6 +9,7 @@ print(next((d for d in ds if d["name"]=="iPhone 16 Pro Max"),ds[0])["udid"])')
 mkdir -p out
 echo "$device" | tee out/device.txt
 common=(-project Sled.xcodeproj -scheme Sled -destination "platform=iOS Simulator,id=$device" -derivedDataPath .build/Derived -parallel-testing-enabled NO)
+xcrun simctl boot "$device" || true
 xcodebuild "${common[@]}" build-for-testing | tee out/sim-build.txt
 xcrun simctl bootstatus "$device" -b
 xcrun simctl io "$device" recordVideo --codec=h264 out/Simulator.mp4 &

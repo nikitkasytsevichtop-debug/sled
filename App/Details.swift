@@ -30,11 +30,11 @@ struct Details: View {
                         Text(m.title).font(.lora()).padding(.top, 16)
                         #if DEBUG && targetEnvironment(simulator)
                             if m.source == "Тест интерфейса" {
-                                Text(m.status).font(.caption).foregroundStyle(Color.clay)
+                                Text("Тест интерфейса").font(.caption).foregroundStyle(Color.clay)
                             }
                         #endif
                         Text(
-                            m.date.formatted(date: .abbreviated, time: .shortened) + " · " + clock(m.duration)
+                            m.date.sledDate + " · " + clock(m.duration)
                         ).font(.footnote).foregroundStyle(Color.muted)
                         playback
                         if !m.marks.isEmpty {
@@ -138,7 +138,7 @@ struct Details: View {
                                 }
                             default:
                                 if r.tasks.isEmpty { Text("Нет подтверждённых задач") }
-                                ForEach(Array(r.tasks.enumerated()), id: \.offset) { _, t in
+                                ForEach(Array(r.tasks.enumerated()), id: \.offset) { index, t in
                                     HStack {
                                         Button {
                                             Task {
@@ -155,15 +155,20 @@ struct Details: View {
                                                     ).font(.footnote)
                                                 }
                                             }.frame(minHeight: 44).multilineTextAlignment(.leading)
-                                        }.accessibilityValue(
-                                            m.done.contains(t.key) ? "Выполнено" : "Не выполнено")
+                                        }.accessibilityIdentifier("task-\(index)")
+                                            .accessibilityLabel(
+                                                [t.text, t.owner, t.dueText].compactMap { $0 }.joined(
+                                                    separator: ", ")
+                                            )
+                                            .accessibilityValue(
+                                                m.done.contains(t.key) ? "Выполнено" : "Не выполнено")
                                         Spacer()
                                         if let time = m.time(t.refs) { stamp(time) }
                                     }
                                 }
                             }
                             Text(
-                                "\(result.mode.rawValue) · \(result.model) · \(result.date.formatted()) · редакция \(result.revision)"
+                                "\(result.mode.rawValue) · \(result.model) · \(result.date.sledDate) · редакция \(result.revision)"
                             ).font(.footnote).foregroundStyle(Color.muted).padding(.top, 16)
                         } else {
                             Text("Обработка").font(.lora(23))
@@ -173,7 +178,7 @@ struct Details: View {
                             }
                         }
                         actions
-                    }.padding(.bottom, 28)
+                    }.id(tab).padding(.bottom, 28)
                 }
                 if tab == "Текст", let playing {
                     Button("К текущей реплике") { proxy.scrollTo(playing.id, anchor: .center) }.frame(
@@ -277,13 +282,16 @@ struct Details: View {
     }
     @ViewBuilder func group(_ title: String, _ items: [Domain.Point], _ icon: String) -> some View {
         if !items.isEmpty {
-            Text(title).font(.lora(22)).padding(.top, 8)
-            ForEach(Array(items.enumerated()), id: \.offset) { _, p in
-                HStack {
-                    SledIcon(icon, 22)
-                    Text(p.text)
-                    Spacer()
-                    if let time = m.time(p.refs) { stamp(time) }
+            // A real container scopes row indices to one section in the parent lazy stack.
+            VStack(alignment: .leading, spacing: 12) {
+                Text(title).font(.lora(22)).padding(.top, 8)
+                ForEach(Array(items.enumerated()), id: \.offset) { _, p in
+                    HStack {
+                        SledIcon(icon, 22)
+                        Text(p.text)
+                        Spacer()
+                        if let time = m.time(p.refs) { stamp(time) }
+                    }
                 }
             }
         }
