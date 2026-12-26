@@ -7,7 +7,7 @@ import UIKit
 import os
 
 let signs = OSSignposter(subsystem: "app.sled.recorder", category: "Audio")
-let fm = FileManager.default
+var fm: FileManager { FileManager.default }
 func freeSpace(_ url: URL, _ need: Int64) throws {
     let bytes =
         try url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
