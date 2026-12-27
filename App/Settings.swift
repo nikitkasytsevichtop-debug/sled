@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 
 struct Settings: View {
     @Environment(Library.self) var lib
-    let back: () -> Void
+    @Binding var settings: Bool
     @AppStorage("mode") var mode = Mode.local.rawValue
     @AppStorage("ru") var ru = false
     @AppStorage("lock") var lock = false
@@ -21,7 +21,9 @@ struct Settings: View {
     var body: some View {
         VStack(spacing: 4) {
             HStack {
-                IconButton("back", "Назад") { if models { models = false } else { back() } }
+                if models || lib.current != nil {
+                    IconButton("back", "Назад") { if models { models = false } else { settings = false } }
+                }
                 Spacer()
                 SledIcon(models ? "models" : "privacy")
             }
@@ -42,6 +44,7 @@ struct Settings: View {
                 }
             }
         }.padding(.horizontal, 22)
+            .safeAreaInset(edge: .bottom, spacing: 0) { if !models { SledDock(settings: $settings) } }
             .modifier(Exporter(visible: $export, memo: nil))
             .fileImporter(isPresented: $restore, allowedContentTypes: [.data]) { result in
                 do {

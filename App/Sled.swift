@@ -24,11 +24,11 @@ import UniformTypeIdentifiers
                 } else if lib.recorder {
                     RecordingView()
                 } else if settings {
-                    Settings(back: { settings = false })
+                    Settings(settings: $settings)
                 } else if let m = lib.current {
                     Details(m: m, settings: { settings = true }).id(m.id)
                 } else {
-                    Feed(settings: { settings = true })
+                    Feed(settings: $settings)
                 }
                 if phase != .active { Color.paper.ignoresSafeArea().overlay(SledIcon("voice", 64)) }
             }
@@ -46,6 +46,7 @@ import UniformTypeIdentifiers
                 }
             }
             .onChange(of: lib.models?.active) { _, value in if value == nil { lib.pump() } }
+            .onChange(of: lib.recorder) { _, visible in if visible { settings = false } }
             .onChange(of: lib.capture.phase) { _, p in if p == .paused { Task { await lib.live() } } }
             .onChange(of: lib.capture.levels.isEmpty) { old, new in
                 if old && !new && UserDefaults.standard.bool(forKey: "diagnostics") {
@@ -77,15 +78,6 @@ import UniformTypeIdentifiers
             .onReceive(
                 NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)
             ) { _ in lib.resumeWork() }
-            .alert("Согласие на запись", isPresented: $lib.consent) {
-                Button("Участники согласны") {
-                    UserDefaults.standard.set(true, forKey: "consent")
-                    Task { await lib.start() }
-                }
-                Button("Отмена", role: .cancel) {}
-            } message: {
-                Text("Перед записью убедитесь, что все участники согласны.")
-            }
             .alert(
                 "След", isPresented: Binding(get: { !lib.error.isEmpty }, set: { if !$0 { lib.error = "" } })
             ) {
@@ -103,9 +95,10 @@ import UniformTypeIdentifiers
 }
 struct Feed: View {
     @Environment(Library.self) var lib
-    let settings: () -> Void
+    @Binding var settings: Bool
     @State var importing = false
     @State var search = false
+    @FocusState private var searching: Bool
     @State var picking = false
     @State var selected = Set<UUID>()
     @State var removing: Row?
@@ -119,10 +112,11 @@ struct Feed: View {
                 Spacer()
                 IconButton("import", "Импортировать аудио") { importing = true }
                 IconButton("search", "Поиск") {
-                    search.toggle()
+                    search = !(search || !lib.query.isEmpty)
+                    searching = search
                     if !search { lib.query = "" }
                 }
-                IconButton("tune", "Настройки", settings)
+
             }
             .padding(.top, 4)
             HStack {
@@ -138,9 +132,10 @@ struct Feed: View {
                     }.font(.subheadline).frame(minHeight: 44)
                 }
             }.padding(.vertical, 12)
-            if search {
-                TextField("Название, реплика или итог", text: $lib.query).padding(12).background(
-                    Color.chip, in: RoundedRectangle(cornerRadius: 12))
+            if search || !lib.query.isEmpty {
+                TextField("Название, реплика или итог", text: $lib.query).focused($searching).padding(12)
+                    .background(
+                        Color.chip, in: RoundedRectangle(cornerRadius: 12))
             }
             if lib.rows.isEmpty {
                 Spacer()
@@ -203,12 +198,11 @@ struct Feed: View {
                     selected = []
                     Task { for id in ids { await lib.schedule(id, local: true) } }
                 }.disabled(selected.isEmpty)
-            } else {
-                MainButton("record", lib.capture.active ? "К записи" : "Начать запись") {
-                    Task { await lib.start() }
-                }
             }
         }.padding(.horizontal, 22)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !picking && !searching { SledDock(settings: $settings) }
+            }
             .task(id: lib.query) {
                 try? await Task.sleep(for: .milliseconds(180))
                 if !Task.isCancelled { await lib.reload() }

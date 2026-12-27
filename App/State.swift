@@ -19,7 +19,6 @@ import SwiftUI
     var favorites = false
     var more = false
     var error = ""
-    var consent = false
     var recorder = false
     var locked = false
     var ready = false
@@ -135,11 +134,8 @@ import SwiftUI
         }
         wantsStart = false
         if capture.active {
+            guard capture.phase != .starting, capture.phase != .finishing else { return }
             recorder = true
-            return
-        }
-        guard UserDefaults.standard.bool(forKey: "consent") else {
-            consent = true
             return
         }
         player.clear()

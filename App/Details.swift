@@ -12,6 +12,7 @@ struct Details: View {
     @State private var edit: Line?
     @State private var exports = false
     @State private var retry = false
+    @State private var processing = false
     @State private var open = Set<String>()
     private var playing: Line? {
         m.lines.first { $0.start <= lib.player.position && $0.end > lib.player.position }
@@ -92,10 +93,7 @@ struct Details: View {
                             let r = result.report
                             switch tab {
                             case "Итоги":
-                                group("Коротко", r.summary, "summary")
-                                group("Что решили", r.decisions, "done")
-                                group("Открытые вопросы", r.questions, "question")
-                                if r.points.isEmpty { Text("Нет подтверждённых выводов") }
+                                Brief(memo: m, report: r)
                             case "Карта":
                                 if r.topics.isEmpty { Text("Темы не выделены") }
                                 ForEach(Array(r.topics.enumerated()), id: \.element.id) { i, t in
@@ -167,9 +165,6 @@ struct Details: View {
                                     }
                                 }
                             }
-                            Text(
-                                "\(result.mode.rawValue) · \(result.model) · \(result.date.sledDate) · редакция \(result.revision)"
-                            ).font(.footnote).foregroundStyle(Color.muted).padding(.top, 16)
                         } else {
                             Text("Обработка").font(.lora(23))
                             if !lib.models.has("speech") || (m.mode == .local && !lib.models.has("notes")) {
@@ -177,7 +172,23 @@ struct Details: View {
                                     minHeight: 44)
                             }
                         }
-                        actions
+                        if let result = m.result, !m.pending {
+                            if !m.status.hasPrefix("Итоги готовы") && !m.status.hasPrefix("Пример ·")
+                                && m.revision == result.revision
+                            {
+                                Text(m.status).font(.footnote).foregroundStyle(Color.clay)
+                            }
+                            BriefSection(title: "Обработка", expanded: $processing) {
+                                Text(
+                                    "\(result.mode.rawValue) · \(result.model) · \(result.date.sledDate) · редакция \(result.revision)"
+                                )
+                                .font(.footnote).foregroundStyle(Color.muted)
+                                actions
+                            }
+                        } else {
+                            Rule()
+                            actions
+                        }
                     }.id(tab).padding(.bottom, 28)
                 }
                 if tab == "Текст", let playing {
@@ -243,7 +254,6 @@ struct Details: View {
         }.disabled(!lib.player.ready).padding(.vertical, 8)
     }
     @ViewBuilder var actions: some View {
-        Rule()
         ForEach(Array(m.interruptions.enumerated()), id: \.offset) { _, note in
             Text(note).font(.footnote).foregroundStyle(Color.clay)
         }
@@ -256,7 +266,7 @@ struct Details: View {
                 minHeight: 44)
             if lib.suspended { Button("Продолжить") { lib.resumeWork() }.frame(minHeight: 44) }
         } else {
-            Text(m.status).foregroundStyle(Color.muted)
+            if m.result == nil { Text(m.status).foregroundStyle(Color.muted) }
             Button(
                 m.spoken
                     ? "Повторить анализ на iPhone"
